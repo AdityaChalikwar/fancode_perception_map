@@ -1,0 +1,241 @@
+
+<style>
+.pm-wrap { padding: 1rem 0; }
+.pm-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.pm-tab { padding: 6px 14px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: transparent; color: var(--color-text-secondary); font-size: 12px; cursor: pointer; transition: all 0.15s; }
+.pm-tab.active {font-style: italic; font-size: large; background: var(--color-background-info); color: var(--color-text-info); border-color: transparent; font-weight: 500; }
+.pm-tab:hover:not(.active) { background: var(--color-background-secondary); color: var(--color-text-primary); }
+.pm-chart-area { position: relative; width: 100%; height: 420px; }
+.pm-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 1rem 0 0.5rem; }
+.pm-leg-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-secondary); }
+.pm-leg-dot { width: 12px; height: 12px; border-radius: 50%; }
+.pm-insights { margin-top: 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; }
+.pm-insight { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px 14px; border-left: 3px solid transparent; }
+.pm-insight.gap { border-left-color: #E24B4A; }
+.pm-insight.opp { border-left-color: #1D9E75; }
+.pm-insight.str { border-left-color: #7F77DD; }
+.pm-insight-label { font-size: 20px; font-weight: 500; letter-spacing: 0.5px; margin-bottom: 4px; text-transform: uppercase; }
+.pm-insight.gap .pm-insight-label { color: #A32D2D; }
+.pm-insight.opp .pm-insight-label { color: #0F6E56; }
+.pm-insight.str .pm-insight-label { color: #534AB7; }
+.pm-insight-text { font-size: 15px; color: var(--color-text-primary); line-height: 1.5; }
+.pm-axis-info { font-size: 11px; color: var(--color-text-tertiary); margin-bottom: 0.75rem; padding: 8px 12px; background: var(--color-background-secondary); border-radius: var(--border-radius-md); }
+</style>
+
+<div class="pm-wrap">
+<div class="pm-tabs">
+  <button class="pm-tab active" onclick="setMap(0)">Price vs Content Quality</button>
+  <button class="pm-tab" onclick="setMap(1)">Checkout Friction vs Revenue Streams</button>
+  <button class="pm-tab" onclick="setMap(2)">Fan Engagement vs Sports Exclusivity</button>
+  <button class="pm-tab" onclick="setMap(3)">User Base vs Monetization Depth</button>
+</div>
+
+<div class="pm-axis-info" id="axisInfo"></div>
+<div class="pm-chart-area"><canvas id="perceptMap"></canvas></div>
+
+<div class="pm-legend">
+  <div class="pm-leg-item"><div class="pm-leg-dot" style="background:#7F77DD"></div> FanCode</div>
+  <div class="pm-leg-item"><div class="pm-leg-dot" style="background:#E87722"></div> JioHotstar</div>
+  <div class="pm-leg-item"><div class="pm-leg-dot" style="background:#C0392B"></div> SonyLIV</div>
+  <div class="pm-leg-item"><div class="pm-leg-dot" style="background:#CC0000"></div> YouTube</div>
+</div>
+
+<div class="pm-insights" id="insightsArea"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const maps = [
+  {
+    xLabel: 'Content quality & exclusivity →',
+    yLabel: '← Affordable  |  Premium pricing →',
+    axisInfo: 'X-axis: Sports rights depth, stream quality, exclusive content. Y-axis: Average effective cost to a casual fan per match.',
+    data: [
+      { label: 'FanCode', x: 52, y: 28, r: 16, color: '#7F77DD', note: 'Niche rights, mid-quality, very affordable' },
+      { label: 'JioHotstar', x: 92, y: 72, r: 32, color: '#E87722', note: 'Best rights + quality; pricier but Jio bundle softens it' },
+      { label: 'SonyLIV', x: 68, y: 65, r: 22, color: '#C0392B', note: 'Good UCL/UEFA rights; premium pricing' },
+      { label: 'YouTube', x: 30, y: 5, r: 28, color: '#CC0000', note: 'No exclusive rights; free but ad-heavy' },
+    ],
+    insights: [
+      { type: 'gap', label: 'Content gap', text: 'FanCode sits isolated — niche rights but no depth. Users upgrading quality expectations will churn to JioHotstar.' },
+      { type: 'opp', label: 'Sweet spot', text: 'No platform occupies High Quality + Low Price. FanCode can move right (deeper La Liga/F1 content) without raising price.' },
+      { type: 'str', label: 'Strength', text: 'FanCode is the only platform where ₹19 buys a live match. This is a genuine perception advantage for tier-2 users.' },
+    ]
+  },
+  {
+    xLabel: '← Low checkout friction  |  High friction →',
+    yLabel: '← Few revenue streams  |  Many revenue streams →',
+    axisInfo: 'X-axis: Steps, time, and failure rate during checkout. Y-axis: Number of active supplementary monetization streams beyond core subscription.',
+    data: [
+      { label: 'FanCode', x: 88, y: 8, r: 16, color: '#7F77DD', note: 'Worst checkout + almost no add-ons — double jeopardy' },
+      { label: 'JioHotstar', x: 12, y: 82, r: 32, color: '#E87722', note: 'Near-zero friction (Jio billing) + ads + merch + events' },
+      { label: 'SonyLIV', x: 28, y: 42, r: 22, color: '#C0392B', note: 'Pre-saved billing; some supplementary streams' },
+      { label: 'YouTube', x: 8, y: 90, r: 28, color: '#CC0000', note: 'Frictionless + Super Chat + Memberships + Shopping' },
+    ],
+    insights: [
+      { type: 'gap', label: 'Critical gap', text: 'FanCode is in the worst quadrant — highest friction AND fewest revenue streams. Both must be fixed simultaneously.' },
+      { type: 'opp', label: 'Quick wins', text: 'Moving left (1-tap UPI) is achievable in 4-6 weeks. Moving up (highlights pass, fan chat) adds revenue without new rights.' },
+      { type: 'gap', label: 'Revenue risk', text: 'YouTube monetises 9+ streams from free sports content. FanCode monetises 1 stream from exclusive paid sports. Structurally fragile.' },
+    ]
+  },
+  {
+    xLabel: '← Casual viewing  |  Deep fan engagement →',
+    yLabel: '← Generic sports  |  Exclusive sports rights →',
+    axisInfo: 'X-axis: Live chat, polls, stats overlay, fan community features. Y-axis: Depth and uniqueness of sports rights portfolio in India.',
+    data: [
+      { label: 'FanCode', x: 30, y: 72, r: 16, color: '#7F77DD', note: 'Strong exclusive rights; weak fan engagement features' },
+      { label: 'JioHotstar', x: 78, y: 90, r: 32, color: '#E87722', note: 'Best of both — AR, polls, multi-cam + all major rights' },
+      { label: 'SonyLIV', x: 22, y: 60, r: 22, color: '#C0392B', note: 'Good UCL rights; very limited engagement features' },
+      { label: 'YouTube', x: 88, y: 10, r: 28, color: '#CC0000', note: 'Deepest engagement tools; no exclusive sports at all' },
+    ],
+    insights: [
+      { type: 'gap', label: 'Engagement gap', text: 'FanCode has exclusive rights but no community layer. YouTube proves fans will spend hours in live chat. FanCode has none of this.' },
+      { type: 'opp', label: 'Unique position', text: 'No platform combines deep engagement tools WITH exclusive sports rights. This quadrant is entirely open for FanCode to own.' },
+      { type: 'str', label: 'Rights moat', text: 'La Liga + F1 + The Masters exclusivity puts FanCode ahead of SonyLIV on rights uniqueness — an underexploited advantage.' },
+    ]
+  },
+  {
+    xLabel: '← Small user base  |  Large user base →',
+    yLabel: '← Surface monetization  |  Deep monetization →',
+    axisInfo: 'X-axis: Monthly active users, platform reach. Y-axis: Revenue per engaged user — ARPU depth, number of paid touchpoints per session.',
+    data: [
+      { label: 'FanCode', x: 42, y: 20, r: 16, color: '#7F77DD', note: '100M registered but low ARPU; single touchpoint' },
+      { label: 'JioHotstar', x: 95, y: 78, r: 32, color: '#E87722', note: '450M MAU; subscription + ads + events + merch' },
+      { label: 'SonyLIV', x: 48, y: 52, r: 22, color: '#C0392B', note: '~100M users; subscription + ads layered' },
+      { label: 'YouTube', x: 98, y: 85, r: 28, color: '#CC0000', note: '500M+ India MAU; 9+ monetisation streams' },
+    ],
+    insights: [
+      { type: 'gap', label: 'ARPU gap', text: 'FanCode matches SonyLIV in user base but earns far less per user. The 100M base is an asset being undermonetised by ~70%.' },
+      { type: 'opp', label: 'Growth path', text: 'Moving up (deeper monetisation per user) is faster and cheaper than moving right (acquiring users). Focus here first.' },
+      { type: 'str', label: 'Base to build on', text: '100M registered users means the funnel exists. The problem is conversion and ARPU, not acquisition — fixable with product changes.' },
+    ]
+  }
+];
+
+let currentChart = null;
+let currentMap = 0;
+
+function getQuadrantPlugin(map) {
+  return {
+    id: 'quadrants',
+    beforeDraw(chart) {
+      const {ctx, chartArea: {left, right, top, bottom, width, height}} = chart;
+      const midX = left + width / 2;
+      const midY = top + height / 2;
+      const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const qFill = isDark ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.018)';
+      const qFill2 = isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.032)';
+      ctx.save();
+      [[left, top, midX-left, midY-top, qFill2],
+       [midX, top, right-midX, midY-top, qFill],
+       [left, midY, midX-left, bottom-midY, qFill],
+       [midX, midY, right-midX, bottom-midY, qFill2]
+      ].forEach(([x,y,w,h,f]) => { ctx.fillStyle=f; ctx.fillRect(x,y,w,h); });
+      ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
+      ctx.setLineDash([4,4]);
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(midX, top); ctx.lineTo(midX, bottom); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(left, midY); ctx.lineTo(right, midY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+  };
+}
+
+function renderInsights(mapData) {
+  const area = document.getElementById('insightsArea');
+  area.innerHTML = mapData.insights.map(ins => `
+    <div class="pm-insight ${ins.type}">
+      <div class="pm-insight-label">${ins.label}</div>
+      <div class="pm-insight-text">${ins.text}</div>
+    </div>`).join('');
+}
+
+function setMap(idx) {
+  currentMap = idx;
+  document.querySelectorAll('.pm-tab').forEach((t,i) => t.classList.toggle('active', i===idx));
+  const m = maps[idx];
+  document.getElementById('axisInfo').textContent = m.axisInfo;
+  renderInsights(m);
+
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const textColor = isDark ? '#aaa' : '#666';
+  const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)';
+
+  const datasets = m.data.map(d => ({
+    label: d.label,
+    data: [{ x: d.x, y: d.y, r: d.r, note: d.note }],
+    backgroundColor: d.color + 'CC',
+    borderColor: d.color,
+    borderWidth: 2,
+  }));
+
+  if (currentChart) { currentChart.destroy(); }
+
+  currentChart = new Chart(document.getElementById('perceptMap'), {
+    type: 'bubble',
+    data: { datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 20, right: 30, bottom: 10, left: 10 } },
+      scales: {
+        x: {
+          min: 0, max: 100,
+          title: { display: true, text: m.xLabel, color: textColor, font: { size: 11 } },
+          ticks: { color: textColor, font: { size: 10 }, callback: v => ['Low','','','','','Mid','','','','','High'][Math.round(v/10)] || '' },
+          grid: { color: gridColor },
+          border: { color: gridColor }
+        },
+        y: {
+          min: 0, max: 100,
+          title: { display: true, text: m.yLabel, color: textColor, font: { size: 11 } },
+          ticks: { color: textColor, font: { size: 10 }, callback: v => ['Low','','','','','Mid','','','','','High'][Math.round(v/10)] || '' },
+          grid: { color: gridColor },
+          border: { color: gridColor }
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: ctx => ctx[0].dataset.label,
+            label: ctx => ctx.raw.note,
+            afterLabel: ctx => `Position: (${ctx.raw.x}, ${ctx.raw.y})`
+          },
+          padding: 10,
+          titleFont: { size: 13, weight: '500' },
+          bodyFont: { size: 11 },
+          backgroundColor: isDark ? '#2a2a2a' : '#fff',
+          titleColor: isDark ? '#fff' : '#111',
+          bodyColor: isDark ? '#bbb' : '#555',
+          borderColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.12)',
+          borderWidth: 0.5,
+          cornerRadius: 8,
+        }
+      },
+      animation: { duration: 350 }
+    },
+    plugins: [getQuadrantPlugin(m), {
+      id: 'labels',
+      afterDatasetsDraw(chart) {
+        const {ctx} = chart;
+        ctx.save();
+        chart.data.datasets.forEach((ds, i) => {
+          const meta = chart.getDatasetMeta(i);
+          meta.data.forEach((point, j) => {
+            const d = ds.data[j];
+            ctx.fillStyle = isDark ? '#ddd' : '#222';
+            ctx.font = '500 12px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(ds.label, point.x, point.y - d.r - 6);
+          });
+        });
+        ctx.restore();
+      }
+    }]
+  });
+}
+
+setMap(0);
+</script>
